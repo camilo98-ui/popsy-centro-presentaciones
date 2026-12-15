@@ -2200,7 +2200,7 @@ const REGIONALES=[
  {n:'Regional Centro',ic:'C',d:['BTA CENTRO','BTA NOROCCIDENTE','BTA NORTE','BTA OCCIDENTE','BTA SUR',
    'SANTANDERES','TOLIMA GRANDE','LLANOS']},
  {n:'Regional Occidente',ic:'O',d:['BARRANQUILLA NORTE','BARRANQUILLA SUR','COSTA NORTE','COSTA SUR',
-   'EJE CAFETERO','MEDELLIN NORTE','MEDELLIN SUR','SUR OCCIDENTE CENTRO','SUR OCCIDENTE SUR']}
+   'EJE CAFETERO','MEDELLIN NORTE','MEDELLIN SUR','SANTANDER NORTE','SUR OCCIDENTE CENTRO','SUR OCCIDENTE SUR']}
 ];
 const DISTRITOS=REGIONALES.reduce((a,r)=>a.concat(r.d),[]);
 const regionOf=d=>{const r=REGIONALES.find(R=>R.d.includes(d));return r?r.n:null;};
@@ -2484,7 +2484,13 @@ function kpiFrom(S){
   const mt=S.meta||{};
   const dia=Math.max(1,num(mt.dia)||26), dias=Math.max(dia,num(mt.dias)||31);
   const F=dias/dia;
-  const ventaAct=sum(ppto,'v'), ventaPpto=sum(ppto,'p');
+  /* el avance se mide contra el PPT ACUMULADO a la fecha (S.ppto, campo
+     "pa") — el mismo dato que ya trae y usa la diapositiva de Presupuesto
+     ("como voy hoy") — nunca contra el PPT mensual completo: eso
+     subestima el avance a mitad de mes aunque se vaya al ritmo correcto.
+     el PPT mensual ("p") sigue siendo el que manda en la proyección de
+     cierre, que sí mira el mes completo. */
+  const ventaAct=sum(ppto,'v'), ventaPpto=sum(ppto,'p'), ventaPptoAcum=sum(ppto,'pa');
   const ventaCompAct=sum(comp,'va'), ventaCompAnt=sum(comp,'vb');
   const transAct=sum(comp,'ta'), transAnt=sum(comp,'tb');
   const tpaArr=comp.filter(r=>num(r.tpa)>0), tpbArr=comp.filter(r=>num(r.tpb)>0);
@@ -2500,7 +2506,7 @@ function kpiFrom(S){
   const campU=sum(camp,'u'), campMu=sum(camp,'mu');
   const ventaProy=ventaAct*F, llevVProy=llevV*F, cjVProy=cjV*F, campUProy=campU*F;
   return {
-    F,ventaAct,ventaPpto,cumplimiento:ventaPpto?ventaAct/ventaPpto*100:0,
+    F,ventaAct,ventaPpto,ventaPptoAcum,cumplimiento:ventaPptoAcum?ventaAct/ventaPptoAcum*100:0,
     ventaProy,cumplimientoProy:ventaPpto?ventaProy/ventaPpto*100:0,
     ventaCompAct,ventaCompAnt,varVenta:ventaCompAnt?(ventaCompAct/ventaCompAnt-1)*100:0,
     transAct,transAnt,varTrans:transAnt?(transAct/transAnt-1)*100:0,
@@ -2520,6 +2526,11 @@ function rollupRegional(items){
   const K=items.map(i=>i.kpi).filter(Boolean);
   const S=f=>K.reduce((a,k)=>a+num(k[f]),0);
   const ventaAct=S('ventaAct'),ventaPpto=S('ventaPpto'),ventaProy=S('ventaProy');
+  /* igual que en kpiFrom: el avance se mide contra el PPT acumulado a la
+     fecha, no el mensual completo. Informes guardados antes de este
+     cambio no traen ese dato — para esos se usa su PPT mensual como
+     respaldo en vez de restarlos del calculo. */
+  const ventaPptoAcum=K.reduce((a,k)=>a+(num(k.ventaPptoAcum)||num(k.ventaPpto)),0);
   const vAct=S('ventaCompAct'),vAnt=S('ventaCompAnt');
   const tAct=S('transAct'),tAnt=S('transAnt');
   const tpArr=K.filter(k=>num(k.tpAct)>0),tpArr2=K.filter(k=>num(k.tpAnt)>0);
@@ -2532,7 +2543,7 @@ function rollupRegional(items){
   const persTot=S('persTot'),persNov=S('persNov');
   const encN=S('encN'),encM=S('encM');
   const campU=S('campU'),campMu=S('campMu'),campUProy=S('campUProy');
-  return{n:K.length,venta:ventaAct,ppto:ventaPpto,cump:ventaPpto?ventaAct/ventaPpto*100:0,
+  return{n:K.length,venta:ventaAct,ppto:ventaPpto,cump:ventaPptoAcum?ventaAct/ventaPptoAcum*100:0,
     ventaProy,cumplimientoProy:ventaPpto?ventaProy/ventaPpto*100:0,
     vAct,vAnt,var_:vAnt?(vAct/vAnt-1)*100:0,
     tAct,tAnt,varTrans:tAnt?(tAct/tAnt-1)*100:0,
