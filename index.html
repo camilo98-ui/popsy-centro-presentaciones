@@ -2198,9 +2198,9 @@ window.addEventListener('error',e=>{try{toast('Error: '+e.message);}catch(x){}})
 const REGIONALES=[
  /* ▼▼ Ajusta aquí qué distritos pertenecen a cada regional ▼▼ */
  {n:'Regional Centro',ic:'C',d:['BTA CENTRO','BTA NOROCCIDENTE','BTA NORTE','BTA OCCIDENTE','BTA SUR',
-   'SANTANDERES','TOLIMA GRANDE','LLANOS']},
+   'SANTANDERES','SANTANDER NORTE','TOLIMA GRANDE','LLANOS']},
  {n:'Regional Occidente',ic:'O',d:['BARRANQUILLA NORTE','BARRANQUILLA SUR','COSTA NORTE','COSTA SUR',
-   'EJE CAFETERO','MEDELLIN NORTE','MEDELLIN SUR','SANTANDER NORTE','SUR OCCIDENTE CENTRO','SUR OCCIDENTE SUR']}
+   'EJE CAFETERO','MEDELLIN NORTE','MEDELLIN SUR','SUR OCCIDENTE CENTRO','SUR OCCIDENTE SUR']}
 ];
 const DISTRITOS=REGIONALES.reduce((a,r)=>a.concat(r.d),[]);
 const regionOf=d=>{const r=REGIONALES.find(R=>R.d.includes(d));return r?r.n:null;};
